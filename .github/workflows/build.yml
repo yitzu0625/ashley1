@@ -1,0 +1,41 @@
+name: Build Ashley Desktop Pet EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: 下載專案檔案
+        uses: actions/checkout@v4
+
+      - name: 安裝 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安裝打包所需套件
+        run: |
+          python -m pip install --upgrade pip
+          pip install PyQt6 psutil pyinstaller
+
+      - name: 打包成 Windows EXE
+        shell: pwsh
+        run: |
+          $argsList = @("--onefile", "--windowed", "--clean", "--name", "ashley_pet")
+          if (Test-Path "ashley.ico") {
+            $argsList += @("--icon", "ashley.ico")
+          }
+          $argsList += "ashley_pet.py"
+          pyinstaller @argsList
+
+      - name: 上傳打包好的 EXE 檔案
+        uses: actions/upload-artifact@v4
+        with:
+          name: ashley-pet-windows-exe
+          path: dist/ashley_pet.exe
+          if-no-files-found: error
